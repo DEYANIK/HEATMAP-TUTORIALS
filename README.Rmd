@@ -1,0 +1,211 @@
+---
+title: "Heatmap Tutorial in R"
+author: "Anik Dey"
+date: "August 2025"
+output: github_document
+---
+## About Heatmap:
+
+Heatmaps are a common method of representing data due to its comparative display and representation of a large amount of data. It provides a comprehensive overview of all the data at a single glance.
+
+In the context of Biology and Biological data, heatmaps remain a popular approach to display data in an easy yet aesthetic fashion.
+
+I am using a mock gene-count data for 19 genes across 15 organisms : Heatmap_test_data.xlsx.
+If you want to try it out for yourself, it is available on my Github.
+
+## Hereby, I am gonna use and compare three libraries:
+
+1. **ggplot2** - Universal package for making good plots, heavily customizable.
+2. **pheatmap** - Simple and solid heatmap. 
+3. **ComplexHeatmap** - as the name suggests, a bit complex but aesthetic
+
+## Preparing the data -
+
+```{r fig.width=7, fig.height=5}
+
+# Loading the libraries
+library(readxl)
+library(reshape2)
+library(dplyr)
+
+# the data (my mock-data)
+df <- read_excel("C:/Users/USER/Desktop/Heatmap_tutorial/Heatmap_test_data.xlsx")
+head(df)
+# Set rownames from first column
+rownames(df) <- df[[1]]
+
+# creating another dataframe dx
+dx <- df[, -1]
+
+# Convert to matrix with proper rownames
+df_final <- as.matrix(dx)
+head(df_final)
+# setting the rownames
+rownames(df_final) <- df[[1]]
+# looking at the df_final now
+head(df_final)
+
+# Notice, the gene names are now added
+
+#reshaping and conversion to the long format for the ggplot
+df_long <- melt(df_final)
+# adding the column names
+colnames(df_long) <- c("Genes", "Species", "Count")
+#check once
+head(df_long)
+# now as the data is redy in th elong format, we will proceed to the making of the actual heatmaps.
+```
+In the above steps I have prepred the data and converted them into long form, which will make the construction of heatmap easier.
+
+## Using ggplot2:
+
+```{r fig.width=7, fig.height=5}
+library(ggplot2)
+plot_gg <- ggplot(df_long, aes(x = Species, y = Genes, fill = Count)) +
+  geom_tile() +
+  labs(x = "Species", y = "Genes", fill = "Counts") +
+  theme_minimal()
+plot_gg
+```
+
+Fig1: The Default heatmap using ggplot2
+
+Now, the current heatmap doesnot look very aesthetic and flattering.
+For the heatmap to be more aesthetic, we need to add more parameters to the plot. We can add our own color palette along with border color to make the tiles more distinct.
+Moreover, we can also alter the tile dimentions.
+
+```{r fig.width=10, fig.height=10}
+plot_gg_aes <- ggplot(df_long, aes(x = Species, y = Genes, fill = Count)) +
+# making custom tiles and tile size along with white border
+  geom_tile(color = "white", size = 1) +
+  coord_fixed(ratio = 1)+
+  scale_fill_gradientn(
+# getting own custom colors
+    colours = c(
+      "#5A8A5A", "#6A9A6A", "#7AAA7A", "#8ABA8A", "#9ACA9A", "#AADAAA", "#BAEABA", "#CAFACA"),
+# fixing custom scale ranges
+    values = scales::rescale(c(0, 5, 15, 30, 60, 200, 400, 900)),
+    name = "Counts"
+  ) +
+  labs(
+# adding title of the plot along with the axes names
+    title = "Gene Count Heatmap",
+    x = "Species",
+    y = "Genes"
+  ) +
+  scale_x_discrete(expand = c(0, 0)) +
+  scale_y_discrete(expand = c(0, 0)) +
+  theme_minimal(base_size = 9) +
+  theme(
+# customizing the scale texts along with the angles as the name is lengthy
+    axis.text.x = element_text(angle = 45, hjust = 1,size = 12, face = "italic"),
+    axis.text.y = element_text(size = 12, face = "bold"),
+    legend.title = element_text( size = 10, face = "bold"),
+    legend.text = element_text(size = 9),
+# setting the main title in between
+    plot.title = element_text(hjust = 0.5, size = 10, face = "bold"),
+  )
+plot_gg_aes
+```
+Fig 2 : Aesthetic heatmap made with ggplot2
+
+Now, as we see the result that, we get a good-looking heatmap as compared to the basic one seen earlier.
+
+On comparison with the basic plot, we can see a more square like block pattern due to the geom_tile and the border of tile is set to white, this could be set to any custom color.
+
+## Pheatmap
+
+Moving on further with pheatmap:
+
+```{r fig.width=10, fig.height=10}
+# making using pheatmap
+library(readxl)    
+library(pheatmap)  
+library(dplyr)     
+
+# loading the input data
+df <- read_excel("C:/Users/USER/Desktop/Heatmap_tutorial/Heatmap_test_data.xlsx")
+
+# fixing the row and column names
+rownames(df) <- df[[1]]
+# defining another dataframe for the columns
+dx <- df[, -1]
+colnames(dx)
+# defining final matrix with proper rownames and colnames
+df_final <- as.matrix(dx)    
+rownames(df_final) <- df[[1]]  # Explicitly set rownames again
+# custom colors
+my_colours <- colorRampPalette(c(
+  "#2166AC", "#4393C3", "#92C5DE", "#D1E5F0","#FFFFFF", "#FDBF6F", "#FF7F00", "#E31A1C", "#B10026"))(100)
+# calling pheatmap
+pheatmap(
+  df_final,
+  color = my_colours,
+  border_color = "black",
+  cluster_rows = FALSE,
+  cluster_cols = FALSE,
+  show_rownames = TRUE,   
+  show_colnames = TRUE,
+  legend = TRUE,                  
+  fontsize_row = 10,
+  fontsize_col = 10,
+  main = "Gene Count Heatmap"
+)
+```
+Fig 3: Heatmap made with pheatmap
+
+Here, we get a heatmap generated by pheatmap. 
+
+Notice, we used less amount of arguments, but the amount of utility ggplot2 provides is way more and is more customisable.
+
+## ComplexHeatmap
+
+```{r fig.width=10, fig.height=10}
+# making using ComplexHeatmap
+library(readxl)    
+library(ComplexHeatmap)  
+library(circlize)     
+
+# loading the input data
+df <- read_excel("C:/Users/USER/Desktop/Heatmap_tutorial/Heatmap_test_data.xlsx")
+
+# fixing the row and column names
+rownames(df) <- df[[1]]
+# defining another dataframe for the columns
+dx <- df[, -1]
+colnames(dx)
+# defining final matrix with proper rownames and colnames
+df_final <- as.matrix(dx)    
+rownames(df_final) <- df[[1]]  # Explicitly set rownames again
+# custom colors
+my_colors <- colorRamp2(breaks = c(min(df_final), mean(df_final), max(df_final)), colors = c("#2166AC", "#E5D9B4", "#B10026"))
+continous_colors <- ColorMapping(name = "Counts", col_fun = my_colors)
+# calling ComplexHeatmap
+plot_complex <- Heatmap(df_final, name = "Counts",
+  col = continous_colors,
+  cluster_rows = FALSE,
+  cluster_columns = FALSE,
+  border = TRUE,
+  border_gp = gpar(col = "black", lwd = 2.5),  
+  rect_gp = gpar(col = "black", lwd = 1.35),
+  row_names_gp = gpar(fontsize = 10),
+  column_title = "Gene Count Heatmap",
+  column_names_gp = gpar(fontsize = 10),
+  heatmap_legend_param = list(title = "Count-data", legend_height = unit(4, "cm")))
+draw(plot_complex)
+```
+Fig 4: Heatmap with ComplexHeatmap.
+
+This library produces quite aesthetic heatmap, with customizable features.
+
+Some more resources to read forward and readmore about it in general:
+
+https://jokergoo.github.io/2020/05/06/translate-from-pheatmap-to-complexheatmap/
+
+https://r-graph-gallery.com/79-levelplot-with-ggplot2.html
+
+https://ggplot2.tidyverse.org/reference/index.html
+
+https://cran.r-project.org/web/packages/pheatmap/
+
+
